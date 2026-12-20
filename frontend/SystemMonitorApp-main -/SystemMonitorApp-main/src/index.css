@@ -1,0 +1,119 @@
+@import 'tailwindcss';
+
+@font-face {
+  font-family: Manrope;
+  src: url('../assets/fonts/Manrope.ttf') format('truetype');
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('../assets/fonts/IBMPlexMono-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('../assets/fonts/IBMPlexMono-SemiBold.ttf') format('truetype');
+  font-weight: 600 800;
+  font-display: swap;
+}
+
+@theme inline {
+  --font-sans: Manrope, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', Consolas, monospace;
+  --text-xs: calc(.84rem * var(--ui-scale, 1));
+  --text-sm: calc(.975rem * var(--ui-scale, 1));
+  --text-base: calc(1rem * var(--ui-scale, 1));
+  --text-lg: calc(1.125rem * var(--ui-scale, 1));
+  --text-xl: calc(1.25rem * var(--ui-scale, 1));
+  --text-2xl: calc(1.5rem * var(--ui-scale, 1));
+  --text-3xl: calc(1.875rem * var(--ui-scale, 1));
+  --text-4xl: calc(2.125rem * var(--ui-scale, 1));
+  --color-canvas: var(--canvas);
+  --color-sidebar: var(--sidebar);
+  --color-panel: var(--panel);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-track: var(--track);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-mint: var(--mint);
+  --color-on-mint: var(--on-mint);
+  --color-mint-wash: var(--mint-wash);
+  --color-amber: var(--amber);
+  --color-amber-wash: var(--amber-wash);
+  --color-lilac: var(--lilac);
+  --color-lilac-wash: var(--lilac-wash);
+  --color-blue: var(--blue);
+  --color-blue-wash: var(--blue-wash);
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    color-scheme: dark;
+    background: #15171c;
+  }
+
+  [data-appearance='dark'] {
+    color-scheme: dark;
+    --canvas: #15171c;
+    --sidebar: #1b1e25;
+    --panel: #20242d;
+    --raised: #292e39;
+    --line: #363c49;
+    --track: #3a414e;
+    --ink: #f1f2f5;
+    --muted: #a9b1c0;
+    --mint: #a7d8c8;
+    --on-mint: #152620;
+    --mint-wash: #263a38;
+    --amber: #e9b45f;
+    --amber-wash: #3c3126;
+    --lilac: #c6b6f2;
+    --lilac-wash: #363047;
+    --blue: #a7cef6;
+    --blue-wash: #2a384a;
+  }
+
+  [data-appearance='light'] {
+    color-scheme: light;
+    --canvas: #f4f3ef;
+    --sidebar: #ebeae5;
+    --panel: #ffffff;
+    --raised: #f0f0ec;
+    --line: #d8d8d0;
+    --track: #dce1db;
+    --ink: #252a30;
+    --muted: #555e69;
+    --mint: #1e6957;
+    --on-mint: #ffffff;
+    --mint-wash: #ddece4;
+    --amber: #825313;
+    --amber-wash: #faedd7;
+    --lilac: #654b9e;
+    --lilac-wash: #eee8f9;
+    --blue: #285c91;
+    --blue-wash: #e4effc;
+  }
+
+  :where(a, button, input, select, textarea, summary, [role='button'], [role='tab']):focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
