@@ -36,7 +36,7 @@ We will both help connect the two parts, review the project, and contribute usin
 
 ## Current status
 
-We are at the planning stage. The initial requirements and project roles are being reviewed. The operating system, application type, refresh interval, and programming tools still need to be confirmed.
+The **backend** is implemented in `backend/` using Python and FastAPI (async REST + WebSocket API, defensive `psutil` collectors, threshold warnings, history buffer, and a read-only async web scraper with caching and offline fallback). The **frontend** will be attached next using [backend/API_CONTRACT.md](backend/API_CONTRACT.md).
 
 ## Planned first features
 
@@ -56,7 +56,19 @@ Our first planned version is **v0.1.0**. We will use Git tags to mark project ve
 
 - `README.md` — project overview and current status
 - `Doc/` — project requirements document
+- `milestone_documentation/` — milestone documentation and UML diagrams
+- `backend/` — Python FastAPI backend (API contract, source code, dependencies, and tests)
 
 ## Running the project
 
-The application is not ready to run yet. We will add setup and running instructions here after choosing the programming tools and creating the first working version.
+See [backend/README.md](backend/README.md) for full setup instructions. Quick start on Windows PowerShell:
+
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+uvicorn pc_dashboard.main:app --app-dir src --reload --host 127.0.0.1 --port 8000
+```
+
+Interactive API docs will be available at http://127.0.0.1:8000/docs.
