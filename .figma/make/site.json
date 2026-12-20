@@ -1,0 +1,11 @@
+{
+  "title": "PC-PERFORMANCE-DASHBOARD",
+  "description": "A desktop performance dashboard for users to review simulated CPU, memory, and disk usage, configure alerts and refresh settings, and switch themes.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
