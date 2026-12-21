@@ -1,8 +1,9 @@
 """Readings and signal-based ingress, independent of their producer."""
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from math import isfinite
+from typing import Any
 
 from PySide6.QtCore import QObject, Signal, Slot
 
@@ -40,6 +41,7 @@ class Snapshot:
     ram: Reading = Reading(available=False)
     disk: Reading = Reading(available=False)
     timestamp: datetime | None = None
+    details: dict[str, Any] = field(default_factory=dict)
 
 
 class DataManager(QObject):

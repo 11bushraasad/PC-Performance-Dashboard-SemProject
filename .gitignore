@@ -6,6 +6,9 @@ __pycache__/
 .eggs/
 dist/
 build/
+node_modules/
+.pnpm-store/
+/MONITOR.spec
 
 # Virtual environments
 .venv/

@@ -1,83 +1,112 @@
-# PC Performance Dashboard — Backend
+# Backend guide
 
-Modular, asynchronous **FastAPI** backend for the Software Construction & Development (SCD) semester project **PC Performance Dashboard**.
+The backend is a Python package that reads local system metrics and can provide them to other programs through a FastAPI web service. The main project guide is [the repository README](../README.md); this file explains the backend in more detail.
 
-- **Author:** Maaz Arshad Akhund (Backend & system data)
-- **Partner:** Bushra Asad (Frontend & dashboard — connects via REST / WebSocket API)
+## What it does
 
-## How this backend satisfies course requirements
+- Reads CPU, memory, disk, operating system, uptime, and battery information.
+- Checks readings against warning and critical thresholds.
+- Keeps a limited in-memory history for charts.
+- Provides REST endpoints and a WebSocket stream.
+- Can fetch short public reference notes for its advisories endpoint. If the internet is unavailable, it returns built-in notes.
 
-| Requirement | Where it lives |
-| --- | --- |
-| Functions / modular programming | Separate packages for `collectors/`, `services/`, `api/routes/`, `models/`, and `utils/`. |
-| Web scraping | `services/scraper.py` uses `httpx.AsyncClient` + `BeautifulSoup` to fetch read-only public reference notes (CPU, RAM, disk) with TTL caching and offline fallback. |
-| Async where it makes sense | FastAPI async handlers, background `asyncio` sampler loop, concurrent `asyncio.gather()` + `asyncio.to_thread()` around blocking `psutil` calls, async HTTP client, and WebSocket streaming. |
-| Meaningful names, clean code | PEP 8, full type annotations, docstrings, Pydantic v2 schemas, centralized `Settings`, Ruff linting config. |
-| Defensive programming | Safe wrappers around every hardware/OS reading (`status: "available" \| "unavailable"` + `message`), division-by-zero guards, bounded history buffer, input validation, timeouts, offline fallback, and global JSON error handlers. |
-| Use of API | Versioned REST API (`/api/v1/*`) + WebSocket (`/ws/metrics`) + interactive OpenAPI docs (`/docs` & `/redoc`). |
-| Dependency & package managers | Standard `pyproject.toml`, `requirements.txt`, `requirements-dev.txt`, and `.venv` virtual environment. |
+The service listens on `127.0.0.1` by default, so it is only available from the same computer. It does not save performance readings to a database. The separate desktop app calls the collector functions directly and does not need this API service to run.
 
-> **Privacy (NFR-05):** All PC performance metrics stay local on your machine. The web scraper only sends read-only `GET` requests to public reference pages and never transmits local system data.
-
-## Quick start (Windows PowerShell)
-
-```powershell
-cd backend
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements-dev.txt
-pip install --no-build-isolation --no-deps -e .
-```
-
-Copy `.env.example` to `.env` if you want to customize ports, refresh interval, thresholds, CORS origins, or scraping settings:
-
-```powershell
-Copy-Item .env.example .env
-```
-
-Start the server:
-
-```powershell
-uvicorn pc_dashboard.main:app --app-dir src --reload --host 127.0.0.1 --port 8000
-```
-
-Or if installed in editable mode:
-
-```powershell
-python -m pc_dashboard.main
-```
-
-Once running, open:
-- Swagger UI (interactive docs): http://127.0.0.1:8000/docs
-- ReDoc: http://127.0.0.1:8000/redoc
-- Health check: http://127.0.0.1:8000/api/v1/health
-- Combined metrics: http://127.0.0.1:8000/api/v1/metrics
-
-## Running tests & lint
-
-```powershell
-cd backend
-.\.venv\Scripts\python.exe -m pytest -v
-.\.venv\Scripts\python.exe -m ruff check src tests
-```
-
-## Project structure
+## How the code is organized
 
 ```text
 backend/
 ├── .env.example
-├── API_CONTRACT.md         # Exact JSON contract for attaching the frontend
+├── API_CONTRACT.md
 ├── pyproject.toml
 ├── requirements.txt
 ├── requirements-dev.txt
 ├── src/pc_dashboard/
-│   ├── main.py             # FastAPI app factory, lifespan, CORS, error handlers
-│   ├── config.py           # Typed settings loaded from env / .env
-│   ├── logging_config.py
-│   ├── utils/formatting.py # Unit conversion, safe percent, duration formatting
-│   ├── models/schemas.py   # Pydantic v2 response/request contracts
-│   ├── collectors/         # Defensive CPU, memory, disk, system & alert modules
-│   ├── services/           # Async TelemetryService & AdvisoryScraperService
-│   └── api/routes/         # Health, metrics, settings, advisories, WebSocket
-└── tests/                  # Pytest unit, scraper, and API integration tests
+│   ├── main.py                 creates and runs the FastAPI application
+│   ├── config.py               reads and validates PCD_* settings
+│   ├── logging_config.py       configures application logs
+│   ├── api/
+│   │   ├── dependencies.py     gives routes access to shared services
+│   │   └── routes/             health, metrics, settings, advisories, WebSocket
+│   ├── collectors/             CPU, memory, disk, system, hardware, and warnings
+│   ├── models/schemas.py       validates API requests and responses
+│   ├── services/
+│   │   ├── telemetry.py        samples metrics, tracks history, and serves subscribers
+│   │   └── scraper.py          fetches and caches public reference notes
+│   └── utils/formatting.py     shared units, timestamps, and formatting helpers
+└── tests/                      collector, service, and API tests
 ```
+
+### What happens when the API starts
+
+1. `main.py` loads the settings and creates shared telemetry and advisory services.
+2. The telemetry service takes an initial sample and then collects new readings at the configured interval.
+3. Blocking system calls are run in worker threads so they do not hold up the async API.
+4. REST requests return the latest sample. WebSocket clients receive new samples as they are collected.
+5. On shutdown, background tasks and the HTTP client are closed.
+
+Readings that the operating system cannot provide have an `unavailable` status and an explanation. Clients should check the status before using a number.
+
+## Install and start the API on Windows
+
+From the repository root, create the shared project environment and install backend development requirements:
+
+```powershell
+py -3.12 -m venv backend\.venv
+.\backend\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\backend\.venv\Scripts\python.exe -m pip install -r backend\requirements-dev.txt
+```
+
+Then start the API from this `backend` folder:
+
+```powershell
+Set-Location backend
+.\.venv\Scripts\python.exe -m uvicorn pc_dashboard.main:app --app-dir src --reload --host 127.0.0.1 --port 8000
+```
+
+The working directory matters: it is where the optional `.env` file is read from. To change the defaults, copy `.env.example` to `.env` in this `backend` folder and edit values such as:
+
+| Setting | Meaning |
+| --- | --- |
+| `PCD_HOST`, `PCD_PORT` | Address and port for the API |
+| `PCD_REFRESH_INTERVAL_SECONDS` | How often metrics are collected |
+| `PCD_HISTORY_MAX_ITEMS` | Maximum number of history points kept in memory |
+| `PCD_*_WARNING_PERCENT`, `PCD_*_CRITICAL_PERCENT` | CPU, memory, and disk alert levels |
+| `PCD_SCRAPER_ENABLED` | Turn public reference-note fetching on or off |
+
+Open <http://127.0.0.1:8000/docs> for the interactive API guide or <http://127.0.0.1:8000/redoc> for the alternate guide.
+
+## API at a glance
+
+All versioned HTTP endpoints start with `/api/v1`.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/v1/health` | Service and collector status |
+| `GET` | `/api/v1/metrics` | Latest CPU, memory, disk, system, and warning data |
+| `GET` | `/api/v1/metrics/cpu` | CPU usage and core information |
+| `GET` | `/api/v1/metrics/memory` | Memory and swap information |
+| `GET` | `/api/v1/metrics/disk` | Disk usage and partitions |
+| `GET` | `/api/v1/metrics/system` | Operating system, uptime, and battery |
+| `GET` | `/api/v1/metrics/warnings` | Active warning and critical alerts |
+| `GET` | `/api/v1/metrics/history` | Recent readings, oldest first |
+| `GET`, `PATCH` | `/api/v1/settings` | Read or change thresholds and refresh interval |
+| `GET` | `/api/v1/advisories` | Public reference notes, with offline fallback |
+| `WS` | `/ws/metrics` | Live metric snapshots |
+
+See [API_CONTRACT.md](API_CONTRACT.md) for field definitions, examples, unavailable-value handling, and error responses.
+
+## Privacy
+
+CPU, memory, disk, and hardware readings are collected on the local computer. They are not sent to an external server. The optional advisory scraper sends read-only web requests to public reference pages; it does not include local readings in those requests. Disable it with `PCD_SCRAPER_ENABLED=false` if you do not want the API to access those pages.
+
+## Tests and lint
+
+Run these commands from this `backend` folder:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -v
+.\.venv\Scripts\python.exe -m ruff check src tests
+```
+
+For the combined desktop and backend setup, installation, and user instructions, see [the repository README](../README.md).
